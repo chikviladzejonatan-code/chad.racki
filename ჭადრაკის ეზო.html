@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ჭადრაკის ეზო</title>
+<meta name="claude:search" content="ქართული ჭადრაკის თამაში. ითამაშეთ კომპიუტერის წინააღმდეგ ან მეგობართან ერთ ეკრანზე, საათით და სვლების ჩანაწერით. A Georgian-language chess game.">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#171a24;--card:#222736;--row:#2c3244;--ink:#eef0f6;--mute:#9aa1b5;--acc:#e5a93c;box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Sans Georgian',sans-serif}
+main{max-width:1150px;margin:auto;padding:12px;display:flex;flex-wrap:wrap;gap:16px;justify-content:center}
+.play{flex:1 1 340px;max-width:640px;display:grid;grid-template-columns:20px 1fr;gap:8px 10px;align-content:start}
+.pl{grid-column:2;display:flex;justify-content:space-between;align-items:center;font-weight:700}
+.pl b{background:var(--row);padding:6px 14px;border-radius:6px;font-variant-numeric:tabular-nums}
+.pl.on b{background:var(--ink);color:var(--bg)}
+#bar{grid-column:1;grid-row:2;background:#3a3f50;border-radius:4px;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}
+#fill{background:#fff;height:50%;transition:height .4s}
+#board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;container-type:inline-size;border-radius:6px;overflow:hidden}
+#board button{border:0;padding:0;min-width:0;min-height:0;overflow:hidden;font-size:10cqw;line-height:1;font-family:'Segoe UI Symbol','DejaVu Sans',serif;background:#f1dfbd;cursor:pointer}
+#board .dk{background:#a9744f}
+#board .w{color:#fff;text-shadow:0 0 2px #000,0 0 3px #000}
+#board .b{color:#171310}
+#board .last{box-shadow:inset 0 0 0 100px #ffd54a66}
+#board .sel{box-shadow:inset 0 0 0 4px #2f6fed}
+#board .to{background-image:radial-gradient(circle,#0005 17%,transparent 19%)}
+#board .chk{background:#d4495c}
+aside{flex:1 1 300px;max-width:420px;background:var(--card);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px}
+button,select{font:inherit;color:var(--ink);background:var(--row);border:0;border-radius:6px;padding:9px;cursor:pointer}
+button:focus-visible{outline:2px solid var(--acc)}
+.tabs,.nav{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
+.tabs button{background:none;border-bottom:3px solid transparent;border-radius:0;color:var(--mute)}
+.tabs .on{color:var(--ink);border-color:var(--acc)}
+.pane{height:380px;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.pane[hidden]{display:none}
+.row{display:flex;justify-content:space-between;padding:6px 10px;background:var(--row);border-radius:5px}
+ol{margin:0;padding-left:36px;line-height:1.9}
+label{display:grid;gap:4px;color:var(--mute);font-size:.85rem}
+#status{font-weight:700}
+#new{background:var(--acc);color:#1b1405;font-weight:700}
+#board button{position:relative}
+#board button[data-tag]::after{content:attr(data-tag);position:absolute;top:2%;right:2%;min-width:1.7em;padding:.3em;border-radius:2em;background:#4a8f5c;color:#fff;font:700 2.8cqw/1.1 sans-serif;text-shadow:none}
+#board button[data-tag='!!']::after{background:#0f9d9a}
+#board button[data-tag='?!']::after{background:#b98a00}
+#board button[data-tag='?']::after{background:#d9731a}
+#board button[data-tag='??']::after{background:#c62f3b}
+#board i{font-style:normal;display:block;pointer-events:none}
+#board.d3{overflow:visible;transform:perspective(1100px) rotateX(38deg);transform-style:preserve-3d;box-shadow:0 16px 0 #5d3b25,0 40px 40px -8px #000c;margin-bottom:14px}
+#board.d3 button{overflow:visible;transform-style:preserve-3d}
+#board.d3 i{transform-origin:50% 85%;transform:translateZ(1px) rotateX(-38deg) scale(1.15,1.3)}
+#board.d3 .w i{text-shadow:1px 0 #cfc6b4,2px 1px #b3a894,3px 2px #93876f,4px 3px #6d6251,6px 8px 8px #000a}
+#board.d3 .b i{text-shadow:-1px -1px #8a7a6c,1px 0 #3d322b,2px 1px #2b211c,3px 2px #1b1411,4px 3px #0d0908,6px 8px 8px #000a}
+#board button{overflow:visible}
+[hidden]{display:none!important}
+#lobby{max-width:460px;margin:auto;padding:32px 16px;display:flex;flex-direction:column;gap:12px;text-align:center}
+#lobby h1{margin:0}
+#lobby p{margin:0;color:var(--mute)}
+.tc{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tc [aria-pressed=true]{background:var(--acc);color:#1b1405;font-weight:700}
+.card{display:grid;gap:4px;text-align:left;padding:18px;border-radius:12px;background:var(--card);border:1px solid #fff2}
+.card:hover{border-color:var(--acc)}
+.card b{font-size:1.15rem}
+.card span{color:var(--mute)}
+.tc{grid-template-columns:repeat(4,1fr)}
+#hero{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;container-type:inline-size;width:100%;transform:perspective(900px) rotateX(32deg);box-shadow:0 16px 0 #5d3b25,0 40px 50px -10px #000c;margin-bottom:20px}
+#hero span{display:grid;place-items:center;min-width:0;min-height:0;overflow:hidden;background:#f1dfbd;font:10cqw/1 'Segoe UI Symbol','DejaVu Sans',serif}
+#hero .dk{background:#a9744f}
+#hero .w{color:#fff;text-shadow:0 0 2px #000,2px 3px 3px #000a}
+#hero .b{color:#171310}
+#lobby .card{transition:transform .15s,border-color .15s}
+#lobby .card:hover{transform:translateX(5px)}
+#back{background:var(--acc);color:#1b1405;font-weight:700;padding:14px}
+@media(min-width:800px){#lobby{display:grid;grid-template-columns:1.2fr 1fr;max-width:1050px;column-gap:48px;align-content:center;min-height:90vh}#lobby>*{grid-column:2}#lobby>#hero{grid-column:1;grid-row:1/span 8;align-self:center}}
+#lobby h1{font-size:clamp(2.2rem,8vw,4rem);letter-spacing:.04em;color:var(--acc)}
+@media(min-width:800px){#lobby>h1{grid-column:1/-1}#lobby>#hero{grid-row:2/span 7}}
+.tc.co{grid-template-columns:repeat(3,1fr)}
+@media(min-width:800px){#lobby>#hero{grid-row:2/span 9}}
+</style>
+</head>
+<body>
+<div id="lobby">
+<h1>CHAD.RACKI</h1>
+<div id="hero" aria-hidden="true"></div>
+<p>აირჩიეთ დრო, შემდეგ მოწინააღმდეგე.</p>
+<div class="tc"><button data-time="1" aria-pressed="false">🚀 1 წთ</button><button data-time="3" aria-pressed="false">⚡ 3 წთ</button><button data-time="10" aria-pressed="true">⏱ 10 წთ</button><button data-time="30" aria-pressed="false">☕ 30 წთ</button></div>
+<p>აირჩიეთ მწვრთნელი</p>
+<div class="tc co"><button data-coach="0" aria-pressed="true">👩‍🏫 ნინო<br><small>მშვიდი</small></button><button data-coach="1" aria-pressed="false">🧔 გიორგი<br><small>მკაცრი</small></button><button data-coach="2" aria-pressed="false">😄 დათო<br><small>მხიარული</small></button></div>
+<button class="card" data-play="1"><b>🌱 დამწყები ბოტი</b><span>მარტივი თამაში კომპიუტერთან</span></button>
+<button class="card" data-play="2"><b>🤖 საშუალო ბოტი</b><span>ერთი სვლით შორს იხედება</span></button>
+<button class="card" data-play="0"><b>🤝 მეგობართან</b><span>ორი მოთამაშე ერთ ეკრანზე</span></button>
+<button id="back" hidden>პარტიის გაგრძელება</button>
+</div>
+<main hidden>
+<section class="play">
+<div class="pl" id="top"></div>
+<div id="bar" aria-label="შეფასების ზოლი"><div id="fill"></div></div>
+<div id="board" class="d3"></div>
+<div class="pl" id="bot"></div>
+</section>
+<aside>
+<div class="tabs"><button data-t="an" class="on">ანალიზი</button><button data-t="mv">სვლები</button><button data-t="set">პარამეტრები</button></div>
+<div id="status" role="status"></div>
+<div id="coach" class="row" aria-live="polite"></div>
+<button id="hint">💡 მირჩიე სვლა</button>
+<div class="pane" id="an"></div>
+<div class="pane" id="mv" hidden><ol id="moves"></ol></div>
+<div class="pane" id="set" hidden>
+<label>მოწინააღმდეგე<select id="mode"><option value="1">კომპიუტერი (მარტივი)</option><option value="2" selected>კომპიუტერი (საშუალო)</option><option value="0">მეგობარი ამ ეკრანზე</option></select></label>
+<label>დრო<select id="time"><option value="1">1 წუთი</option><option value="3">3 წუთი</option><option value="10" selected>10 წუთი</option><option value="30">30 წუთი</option></select></label>
+<button id="flip">დაფის შემობრუნება</button></div>
+<div class="nav"><button data-g="0" aria-label="დასაწყისი">|‹</button><button data-g="-1" aria-label="უკან">‹</button><button data-g="+1" aria-label="წინ">›</button><button data-g="end" aria-label="ბოლო">›|</button></div>
+<button id="view" aria-pressed="true">2D ხედი</button>
+<button id="home">ლობი</button>
+<button id="new">ახალი პარტია</button>
+</aside>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<script>
+const $=s=>document.querySelector(s),G={p:'♟',n:'♞',b:'♝',r:'♜',q:'♛',k:'♚'},V={p:100,n:320,b:330,r:500,q:900,k:0};
+function score(){let v=0;game.board().forEach((row,r)=>row.forEach((p,f)=>{if(!p)return;const c=7-Math.abs(3.5-r)-Math.abs(3.5-f);const x=V[p.type]+(p.type=='k'?0:c*(p.type=='p'?3:5));v+=p.color==game.turn()?x:-x}));return v}
+function search(d,a,b){
+ const ms=game.moves();
+ if(!ms.length)return game.in_check()?-1e5-d:0;
+ if(!d)return score();
+ ms.sort((x,y)=>y.includes('x')-x.includes('x'));
+ for(const m of ms){game.move(m);const v=-search(d-1,-b,-a);game.undo();if(v>=b)return b;if(v>a)a=v}
+ return a}
+let game,shown,sel,flip=false,all,n,time,over,ai,an,cl,depth;
+const NAMES={'!!':'ბრწყინვალე სვლა','★':'საუკეთესო სვლა','✓':'კარგი სვლა','?!':'უზუსტობა','?':'შეცდომა','??':'უხეში შეცდომა'};
+function rank(){const sign=game.turn()=='w'?1:-1;return game.moves().map(m=>{game.move(m);const v=-search(2,-1e9,1e9)*sign;game.undo();return{m,v}}).sort((a,b)=>(b.v-a.v)*sign)}
+function classify(m){
+ game.undo();const sign=game.turn()=='w'?1:-1,list=rank();game.move(m.san);
+ const mine=list.find(x=>x.m==m.san).v*sign,loss=list[0].v*sign-mine;
+ const hits=game.moves({verbose:true}).filter(x=>x.to==m.to&&x.captured).sort((a,b)=>(V[a.piece]||1e4)-(V[b.piece]||1e4));
+ let risk=0;
+ if(hits.length&&m.piece!='p'&&m.piece!='k'){game.move(hits[0]);const back=game.moves({verbose:true}).some(x=>x.to==m.to&&x.captured);game.undo();risk=V[m.piece]-(V[m.captured]||0)-(back?V[hits[0].piece]:0)}
+ m.best=list[0].m;m.tag=loss<=30&&risk>=200&&mine>-50?'!!':loss<=10?'★':loss<=60?'✓':loss<=120?'?!':loss<=250?'?':'??';
+ draw()}
+const live=()=>n==all.length,busy=()=>depth&&game.turn()=='b'&&live();
+function go(k){clearTimeout(ai);n=Math.max(0,Math.min(all.length,k));game=new Chess();all.slice(0,n).forEach(m=>game.move(m));sel=null;draw();
+ if(busy()&&!over&&!game.game_over())ai=setTimeout(think,700)}
+function start(){depth=+$('#mode').value;all=[];over='';time={w:$('#time').value*60,b:$('#time').value*60};go(0)}
+function draw(){
+ const B=$('#board'),ms=sel?game.moves({square:sel,verbose:true}):[],last=all[n-1];B.innerHTML='';
+ for(let i=0;i<64;i++){
+  const j=flip?63-i:i,r=j>>3,f=j%8,s='abcdefgh'[f]+(8-r),p=game.get(s),e=document.createElement('button');
+  if((r+f)%2)e.classList.add('dk');
+  if(p){e.innerHTML='<i>'+G[p.type]+'\uFE0E</i>';e.classList.add(p.color);if(p.type=='k'&&p.color==game.turn()&&game.in_check())e.classList.add('chk')}
+  if(last&&(last.from==s||last.to==s))e.classList.add('last');
+  if(sel==s)e.classList.add('sel');
+  if(last&&last.to==s&&last.tag){e.dataset.tag=last.tag}
+  if(ms.some(m=>m.to==s))e.classList.add('to');
+  e.setAttribute('aria-label',s);e.onclick=()=>click(s);B.append(e)}
+ if(last!==shown){shown=last;if(last){
+  const at=s=>{const j=(8-s[1])*8+'abcdefgh'.indexOf(s[0]);return B.children[flip?63-j:j]},a=at(last.from),b=at(last.to),p=b.querySelector('i');
+  if(p&&!matchMedia('(prefers-reduced-motion: reduce)').matches){b.style.zIndex=5;p.animate([{translate:(a.offsetLeft-b.offsetLeft)+'px '+(a.offsetTop-b.offsetTop)+'px'},{translate:'0px 0px'}],{duration:220,easing:'cubic-bezier(.25,.8,.25,1)'})}}}
+ $('#moves').innerHTML='';
+ for(let i=0;i<all.length;i+=2){const li=document.createElement('li');li.textContent=[all[i],all[i+1]].filter(Boolean).map(m=>m.san+' '+(m.tag||'')).join('   ');$('#moves').append(li)}
+ $('#status').textContent=(live()&&over)||(game.in_checkmate()?'შამათი! მოიგო '+(game.turn()=='w'?'შავებმა':'თეთრებმა'):game.game_over()?'ყაიმი':(game.turn()=='w'?'თეთრების':'შავების')+' სვლაა'+(game.in_check()?', ქიში!':''));
+ if(last&&last.tag)$('#status').textContent+=' · '+last.san+': '+NAMES[last.tag];
+ talk();
+ clocks();clearTimeout(cl);if(last&&!last.tag)cl=setTimeout(()=>classify(last),300);
+ clearTimeout(an);if(!busy())an=setTimeout(analyse,450)}
+function clocks(){for(const c of'wb'){const e=$((c=='w')!=flip?'#bot':'#top'),t=Math.ceil(time[c]);e.innerHTML='<span>'+(c=='w'?'თეთრები':'შავები')+'</span><b>'+Math.floor(t/60)+':'+String(t%60).padStart(2,'0')+'</b>';e.classList.toggle('on',game.turn()==c)}
+ $('#bar').style.transform=flip?'scaleY(-1)':''}
+function click(s){
+ if((live()&&over)||game.game_over()||busy())return;
+ if(sel&&game.moves({square:sel,verbose:true}).some(m=>m.to==s)){play({from:sel,to:s,promotion:'q'});return}
+ const p=game.get(s);sel=p&&p.color==game.turn()?s:null;draw()}
+function play(m){const done=game.move(m);all=all.slice(0,n);all.push(done);over='';go(n+1)}
+function think(){
+ let best,top=-1e9;
+ for(const m of game.moves().sort(()=>Math.random()-.5)){game.move(m);const v=game.in_draw()?0:-search(depth-1,-1e9,-top);game.undo();if(v>top){top=v;best=m}}
+ play(best)}
+function analyse(){
+ const sign=game.turn()=='w'?1:-1,list=rank();
+ const best=list.length?list[0].v:game.in_checkmate()?-sign*1e5:0;
+ $('#fill').style.height=100/(1+Math.exp(-best/250))+'%';
+ const fmt=v=>Math.abs(v)>9e4?'შამათი':(v>0?'+':'')+(v/100).toFixed(2);
+ $('#an').innerHTML='<div>საუკეთესო სვლები (მიახლოებითი შეფასება)</div>'+list.slice(0,8).map(x=>'<button class="row" data-m="'+x.m+'"><span>'+x.m+'</span><b>'+fmt(x.v)+'</b></button>').join('')}
+let prev=Date.now();
+setInterval(()=>{const t=Date.now(),dt=(t-prev)/1000;prev=t;
+ if($('main').hidden||over||!live()||!n||game.game_over())return;
+ const c=game.turn();time[c]=Math.max(0,time[c]-dt);
+ if(!time[c]){over='დრო ამოიწურა. მოიგო '+(c=='w'?'შავებმა':'თეთრებმა');clearTimeout(ai);draw()}else clocks()},200);
+$('#an').onclick=e=>{const b=e.target.closest('[data-m]');if(b&&!busy()&&!(live()&&over))play(b.dataset.m)};
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>document.querySelectorAll('[data-t]').forEach(x=>{x.classList.toggle('on',x==b);$('#'+x.dataset.t).hidden=x!=b}));
+document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const g=b.dataset.g;go(g=='end'?all.length:g=='0'?0:n+ +g)});
+$('#new').onclick=$('#mode').onchange=$('#time').onchange=start;
+$('#view').onclick=()=>{const on=$('#board').classList.toggle('d3');$('#view').textContent=on?'2D ხედი':'3D ხედი';$('#view').setAttribute('aria-pressed',on)};
+$('#flip').onclick=()=>{flip=!flip;draw()};
+const show=game_=>{$('main').hidden=!game_;$('#lobby').hidden=game_};
+document.querySelectorAll('[data-time]').forEach(b=>b.onclick=()=>{$('#time').value=b.dataset.time;document.querySelectorAll('[data-time]').forEach(x=>x.setAttribute('aria-pressed',x==b))});
+document.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>{$('#mode').value=b.dataset.play;flip=false;show(true);start()});
+$('#home').onclick=()=>{clearTimeout(ai);$('#back').hidden=!all.length;show(false)};
+$('#back').onclick=()=>{show(true);go(n)};
+let coach=0;
+const COACH=[
+['👩‍🏫 ნინო','მშვიდად ითამაშე, აქ ვარ.',['შესანიშნავი მსხვერპლი!','ზუსტად ეს სვლა იყო საჭირო.','კარგია, ასე გააგრძელე.','არა უშავს, თუმცა უკეთესიც იყო.','ფიგურების უსაფრთხოება შეამოწმე.','არაუშავს, ყველა უშვებს. ვნახოთ, რა გამოგრჩა.']],
+['🧔 გიორგი','მოიფიქრე ყოველი სვლის წინ.',['აი ეს მესმის.','სწორია.','მისაღებია.','უზუსტოა. მეტი ყურადღება.','შეცდომაა. რას ემუქრებოდა მოწინააღმდეგე?','უხეში შეცდომა. ასე არ შეიძლება.']],
+['😄 დათო','აბა, ვნახოთ, რა შეგიძლია!',['ვაუ! ეს რა იყო!','იდეალური სვლა!','მაგარია!','ჰმმ, ამაზე უკეთესიც შეგიძლია.','უპს, ეს სახიფათოა.','აი აი! შემდეგზე გამოვასწორებთ.']]];
+function talk(){const c=COACH[coach],m=depth&&n&&all[n-1].color=='b'?all[n-2]:all[n-1];let t=c[1];
+ if(m&&m.tag){const i=['!!','★','✓','?!','?','??'].indexOf(m.tag);t=m.san+': '+c[2][i]+(i>2?' უკეთესი იყო '+m.best+'.':'')}
+ $('#coach').textContent=c[0]+': '+t}
+$('#hint').onclick=()=>{if(game.game_over()||busy()||(live()&&over))return;const h=game.move(rank()[0].m);game.undo();sel=h.from;draw();$('#coach').textContent=COACH[coach][0]+': სცადე '+h.san+' ('+h.from+' → '+h.to+')'};
+document.querySelectorAll('[data-coach]').forEach(b=>b.onclick=()=>{coach=+b.dataset.coach;document.querySelectorAll('[data-coach]').forEach(x=>x.setAttribute('aria-pressed',x==b))});
+new Chess().board().flat().forEach((p,i)=>{const c=document.createElement('span');if(((i>>3)+i)%2)c.className='dk';if(p){c.textContent=G[p.type]+'\uFE0E';c.classList.add(p.color)}$('#hero').append(c)});
+start();
+</script>
+</body>
+</html>
